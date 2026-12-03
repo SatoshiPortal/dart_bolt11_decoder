@@ -30,14 +30,21 @@ void main() {
           {'required': false, 'supported': false});
     });
 
-    test('decoder should skip a payment hash of the wrong length', () {
-      var result = decoder.decode(1, _getb32PaymentHash().sublist(1));
-      expect(result.type, 'unknown tag: 1');
+    test('decoder should fail a fixed-length field of the wrong length', () {
+      for (final tag in [1, 16, 19, 23]) {
+        expect(
+          () => decoder.decode(tag, _getb32PaymentHash().sublist(1)),
+          throwsFormatException,
+        );
+      }
     });
 
-    test('decoder should skip a field it cannot decode', () {
+    test('decoder should skip a fallback address with no version', () {
       expect(decoder.decode(9, <int>[]).type, 'unknown tag: 9');
-      expect(decoder.decode(13, <int>[31, 31]).type, 'unknown tag: 13');
+    });
+
+    test('decoder should fail a description that is not UTF-8', () {
+      expect(() => decoder.decode(13, <int>[31, 31]), throwsFormatException);
     });
 
     test('decoder should decode expiry', () {

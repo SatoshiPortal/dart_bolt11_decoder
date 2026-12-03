@@ -8,23 +8,13 @@ import 'word_reader.dart';
 class TaggedFieldDecoder {
   static const _fixedWordLengths = {1: 52, 16: 52, 19: 53, 23: 52};
 
-  /// A field BOLT11 tells a reader to skip is returned as an unknown tag.
   TaggedField decode(int tag, List<int> data) {
     final fixedLength = _fixedWordLengths[tag];
     if (fixedLength != null && data.length != fixedLength) {
-      return _unknown(tag, data);
+      throw FormatException(
+        'Tagged field $tag has data_length ${data.length}, not $fixedLength',
+      );
     }
-    try {
-      return _decodeKnown(tag, data);
-    } catch (_) {
-      return _unknown(tag, data);
-    }
-  }
-
-  TaggedField _unknown(int tag, List<int> data) =>
-      TaggedField('unknown tag: $tag', data);
-
-  TaggedField _decodeKnown(int tag, List<int> data) {
     switch (tag) {
       case 1: // payment_hash
         return TaggedField('payment_hash', _processHex(data, 'hex'));
@@ -35,6 +25,7 @@ class TaggedFieldDecoder {
       case 6: // expiry
         return TaggedField('expiry', _processInt(data));
       case 9: // fallback_address
+        if (data.isEmpty) return TaggedField('unknown tag: $tag', data);
         return TaggedField('fallback_address', _processFallbackAddress(data));
       case 13: // description
         return TaggedField('description', _processHex(data, 'utf8'));
@@ -47,7 +38,7 @@ class TaggedFieldDecoder {
       case 24: // min_final_cltv_expiry
         return TaggedField('min_final_cltv_expiry', _processInt(data));
       default:
-        return _unknown(tag, data);
+        return TaggedField('unknown tag: $tag', data);
     }
   }
 
