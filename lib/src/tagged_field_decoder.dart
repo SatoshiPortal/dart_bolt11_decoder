@@ -6,7 +6,15 @@ import 'tagged_field.dart';
 import 'word_reader.dart';
 
 class TaggedFieldDecoder {
+  static const _fixedWordLengths = {1: 52, 16: 52, 19: 53, 23: 52};
+
   TaggedField decode(int tag, List<int> data) {
+    final fixedLength = _fixedWordLengths[tag];
+    if (fixedLength != null && data.length != fixedLength) {
+      throw FormatException(
+        'Tagged field $tag has data_length ${data.length}, not $fixedLength',
+      );
+    }
     switch (tag) {
       case 1: // payment_hash
         return TaggedField('payment_hash', _processHex(data, 'hex'));
@@ -17,6 +25,7 @@ class TaggedFieldDecoder {
       case 6: // expiry
         return TaggedField('expiry', _processInt(data));
       case 9: // fallback_address
+        if (data.isEmpty) return TaggedField('unknown tag: $tag', data);
         return TaggedField('fallback_address', _processFallbackAddress(data));
       case 13: // description
         return TaggedField('description', _processHex(data, 'utf8'));
@@ -89,14 +98,14 @@ class TaggedFieldDecoder {
     ];
 
     final flags = data.reversed
-        .map((int word) => [
+        .expand((int word) => [
               word == 1,
               word == 2,
               word == 4,
               word == 8,
               word == 16,
             ])
-        .reduce((value, element) => [...value, ...element]);
+        .toList();
 
     while (flags.length < bolt9FeatureList.length * 2) {
       flags.add(false);

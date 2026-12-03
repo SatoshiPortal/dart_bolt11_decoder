@@ -87,6 +87,13 @@ class Bolt11PaymentRequest {
       var tag = decoder.decode(identifier, data);
       tags.add(tag);
     }
+
+    if (tags.where((tag) => tag.type == 'payment_hash').length != 1) {
+      throw FormatException('Invoice must carry exactly one payment hash');
+    }
+    if (tags.where((tag) => tag.type == 'payment_secret').length > 1) {
+      throw FormatException('Invoice carries more than one payment secret');
+    }
   }
 
   Map<String, dynamic> toJson() {
