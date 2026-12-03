@@ -6,7 +6,25 @@ import 'tagged_field.dart';
 import 'word_reader.dart';
 
 class TaggedFieldDecoder {
+  static const _fixedWordLengths = {1: 52, 16: 52, 19: 53, 23: 52};
+
+  /// A field BOLT11 tells a reader to skip is returned as an unknown tag.
   TaggedField decode(int tag, List<int> data) {
+    final fixedLength = _fixedWordLengths[tag];
+    if (fixedLength != null && data.length != fixedLength) {
+      return _unknown(tag, data);
+    }
+    try {
+      return _decodeKnown(tag, data);
+    } catch (_) {
+      return _unknown(tag, data);
+    }
+  }
+
+  TaggedField _unknown(int tag, List<int> data) =>
+      TaggedField('unknown tag: $tag', data);
+
+  TaggedField _decodeKnown(int tag, List<int> data) {
     switch (tag) {
       case 1: // payment_hash
         return TaggedField('payment_hash', _processHex(data, 'hex'));
@@ -29,7 +47,7 @@ class TaggedFieldDecoder {
       case 24: // min_final_cltv_expiry
         return TaggedField('min_final_cltv_expiry', _processInt(data));
       default:
-        return TaggedField('unknown tag: $tag', data);
+        return _unknown(tag, data);
     }
   }
 
@@ -89,14 +107,14 @@ class TaggedFieldDecoder {
     ];
 
     final flags = data.reversed
-        .map((int word) => [
+        .expand((int word) => [
               word == 1,
               word == 2,
               word == 4,
               word == 8,
               word == 16,
             ])
-        .reduce((value, element) => [...value, ...element]);
+        .toList();
 
     while (flags.length < bolt9FeatureList.length * 2) {
       flags.add(false);

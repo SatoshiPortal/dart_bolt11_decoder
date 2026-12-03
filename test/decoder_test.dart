@@ -22,6 +22,24 @@ void main() {
       expect(result.data, desc);
     });
 
+    test('decoder should decode an empty feature field', () {
+      var result = decoder.decode(5, <int>[]);
+      expect(result.type, 'feature_bits');
+      expect(result.data['word_length'], 0);
+      expect(result.data['payment_secret'],
+          {'required': false, 'supported': false});
+    });
+
+    test('decoder should skip a payment hash of the wrong length', () {
+      var result = decoder.decode(1, _getb32PaymentHash().sublist(1));
+      expect(result.type, 'unknown tag: 1');
+    });
+
+    test('decoder should skip a field it cannot decode', () {
+      expect(decoder.decode(9, <int>[]).type, 'unknown tag: 9');
+      expect(decoder.decode(13, <int>[31, 31]).type, 'unknown tag: 13');
+    });
+
     test('decoder should decode expiry', () {
       // pu
       var b32 = <int>[1, 28];

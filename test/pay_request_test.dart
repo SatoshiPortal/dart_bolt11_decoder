@@ -15,6 +15,18 @@ void main() {
       });
     });
 
+    test('should read an invoice carrying a second, empty feature field', () {
+      var pay = Bolt11PaymentRequest(
+          'lnbc10m1p45n5sqdq8w3jhxaqpp5wtxkappzcsrlkmgfs6g0zyct0hkhashh7hsaxz7e65slq9fkx7fssp5qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurswpc8qurs9qrsgqcqzys9qq04n08puy7q2fyfr3v0ljycqmfl9t26a7h4vr4f43l6dj9v3vsc353dda548nxzxrs8w6jpd608e750e3hu5w5mryt84k2cl7upl9xwcq2ul4kx');
+
+      expect(pay.amount.toString(), '0.01');
+      expect(pay.tags.where((t) => t.type == 'feature_bits').length, 2);
+      expect(
+        pay.tags.firstWhere((t) => t.type == 'payment_hash').data,
+        startsWith('72cd6e84'),
+      );
+    });
+
     test('should initialize with proper payment amount', () {
       testData.forEach((data) {
         var pay = Bolt11PaymentRequest(data['request']);
